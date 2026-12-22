@@ -1,0 +1,702 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Regalo de Navidad para Jhon</title>
+  <style>
+    /* ============================================================
+       1. VARIABLES Y RESET BÁSICO (100% INLINE, SIN DEPENDENCIAS)
+    ============================================================ */
+    :root {
+      --vino: #6b1d2f;
+      --vino-oscuro: #46101c;
+      --crema: #fdf6ec;
+      --crema-suave: #f7ebda;
+      --pino: #2d4f3c;
+      --pino-claro: #3d6b52;
+      --dorado: #d4af37;
+      --dorado-suave: #f0d77b;
+      --tinta: #2c1a1d;
+      --rojo-alerta: #c82333;
+      --sombra: 0 12px 30px rgba(44, 26, 29, 0.22);
+      --radio: 22px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--pino);
+      color: var(--tinta);
+      overflow-x: hidden;
+    }
+
+    /* Fondo navideño cálido */
+    body {
+      background: radial-gradient(circle at top, #3b664f 0%, var(--pino) 55%, #1d3528 100%);
+      position: relative;
+    }
+
+    /* Canvas de nieve y confeti */
+    #snowCanvas, #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #snowCanvas { z-index: 1; }
+    #confettiCanvas { z-index: 90; }
+
+    /* ============================================================
+       2. CONTROL ESTRICTO DE PANTALLAS Y MODALES
+          Todas ocultas por defecto con display: none
+    ============================================================ */
+    .screen {
+      display: none !important;
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      width: 100%;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px;
+    }
+    .screen.active {
+      display: flex !important;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .modal {
+      display: none !important;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(25, 10, 14, 0.72);
+      backdrop-filter: blur(4px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .modal.active {
+      display: flex !important;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Botones generales */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 999px;
+      padding: 12px 24px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+      text-decoration: none;
+    }
+    .btn:active { transform: scale(0.95); }
+    .btn-vino {
+      background: linear-gradient(180deg, #87263d 0%, var(--vino) 100%);
+      color: var(--crema);
+      box-shadow: 0 6px 16px rgba(70, 16, 28, 0.35);
+    }
+    .btn-pino {
+      background: linear-gradient(180deg, var(--pino-claro) 0%, var(--pino) 100%);
+      color: var(--crema);
+      box-shadow: 0 6px 16px rgba(29, 53, 40, 0.35);
+    }
+    .btn-dorado {
+      background: linear-gradient(180deg, var(--dorado-suave) 0%, var(--dorado) 100%);
+      color: var(--vino-oscuro);
+      box-shadow: 0 6px 16px rgba(107, 29, 47, 0.2);
+    }
+
+    /* ============================================================
+       3. PANTALLA 1 (INTRO) Y PANTALLA 2 (RECHAZO)
+    ============================================================ */
+    #screen-intro, #screen-no {
+      background-color: var(--crema);
+      color: var(--vino-oscuro);
+      justify-content: space-between;
+      padding: 0;
+    }
+
+    .wavy-border {
+      width: 100%;
+      height: 22px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='22' viewBox='0 0 90 22'%3E%3Cpath d='M0 11 Q 11.25 1, 22.5 11 T 45 11 T 67.5 11 T 90 11' fill='none' stroke='%236b1d2f' stroke-width='3.2' stroke-linecap='round'/%3E%3Cpath d='M0 16 Q 11.25 6, 22.5 16 T 45 16 T 67.5 16 T 90 16' fill='none' stroke='%2346101c' stroke-width='1.4' stroke-linecap='round' opacity='0.6'/%3E%3C/svg%3E");
+      background-repeat: repeat-x;
+      background-size: 90px 22px;
+      flex-shrink: 0;
+    }
+
+    .intro-card {
+      max-width: 420px;
+      width: 100%;
+      padding: 24px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .intro-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 2.5rem;
+      color: var(--vino);
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .intro-sub {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.35rem;
+      color: var(--vino-oscuro);
+      line-height: 1.35;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    /* ============================================================
+       4. PANTALLA 3: CAJA DE REGALO (3 TOQUES)
+    ============================================================ */
+    #screen-gift {
+      color: var(--crema);
+      text-align: center;
+      gap: 20px;
+    }
+
+    .gift-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 2rem;
+      color: var(--crema);
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .gift-badge {
+      display: inline-block;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1.5px solid var(--dorado);
+      color: var(--dorado-suave);
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .gift-box-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 0.2s ease;
+    }
+    .gift-box-btn:hover { transform: scale(1.04); }
+
+    @keyframes shakeBox {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-9deg) scale(1.08); }
+      40% { transform: rotate(9deg) scale(1.08); }
+      60% { transform: rotate(-6deg) scale(1.04); }
+      80% { transform: rotate(6deg) scale(1.04); }
+    }
+    .shake {
+      animation: shakeBox 0.48s ease;
+    }
+
+    /* ============================================================
+       5. PANTALLA 4: BOX OF GOODIES
+    ============================================================ */
+    #screen-box {
+      justify-content: flex-start;
+      padding: 24px 14px 48px;
+    }
+
+    .box-container {
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .box-header {
+      text-align: center;
+      margin-bottom: 24px;
+      color: var(--crema);
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .counter-pill {
+      background: rgba(0, 0, 0, 0.28);
+      border: 1.5px solid var(--dorado);
+      color: var(--dorado-suave);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .mode-btn {
+      background: var(--crema);
+      color: var(--vino);
+      border: 1.5px solid var(--dorado);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .box-header h2 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 2rem;
+      margin-bottom: 6px;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+    }
+
+    .box-header p {
+      font-size: 0.95rem;
+      opacity: 0.9;
+    }
+
+    /* Cuadrícula de objetos físicos */
+    .goodies-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 22px 14px;
+      margin-top: 10px;
+    }
+    @media (min-width: 600px) {
+      .goodies-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 28px 20px;
+      }
+    }
+
+    .goodie-card {
+      background: none;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      transition: transform 0.2s ease;
+    }
+    .goodie-card:hover { transform: translateY(-4px) scale(1.03); }
+    .goodie-card:active { transform: scale(0.95); }
+
+    .goodie-icon {
+      width: 104px;
+      height: 104px;
+      border-radius: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.28);
+      border: 2px solid rgba(212, 175, 55, 0.75);
+      position: relative;
+      font-size: 3rem;
+    }
+
+    /* Disco CD plateado giratorio */
+    .cd-disc {
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, #d8dde3, #ffffff, #aeb7c2, #f5e1e6, #b7c2cc, #ffffff, #d8dde3);
+      border: 3px solid #ffffff;
+      animation: spinSlow 6s linear infinite;
+    }
+    .cd-disc::after {
+      content: "";
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--pino);
+      border: 4px solid #e7edf2;
+      box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.4);
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .icon-crema { background: linear-gradient(145deg, #fffdf9, #f3e4cf); }
+    .icon-vino { background: linear-gradient(145deg, #8b263d, var(--vino)); color: var(--crema); }
+    .icon-dorado { background: linear-gradient(145deg, var(--dorado-suave), var(--dorado)); }
+    .icon-rojo {
+      background: linear-gradient(145deg, #ef4444, #991b1b);
+      border: 3px solid var(--crema);
+      border-radius: 50%;
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 900;
+      text-align: center;
+      line-height: 1.15;
+      letter-spacing: 0.04em;
+      animation: pulseRed 1.8s infinite;
+    }
+    @keyframes pulseRed {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65), 0 10px 22px rgba(0, 0, 0, 0.28); }
+      50% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0), 0 10px 22px rgba(0, 0, 0, 0.28); }
+    }
+
+    .pill-label {
+      background: var(--crema);
+      color: var(--vino-oscuro);
+      border: 1.5px solid var(--dorado);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    /* ============================================================
+       6. ESTILOS DE MODALES
+    ============================================================ */
+    .modal-card {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--crema);
+      color: var(--tinta);
+      border: 3px solid var(--dorado);
+      border-radius: var(--radio);
+      padding: 26px 20px 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      text-align: center;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1.5px solid var(--dorado);
+      background: var(--vino);
+      color: var(--crema);
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.65rem;
+      color: var(--vino);
+      margin-bottom: 6px;
+      padding: 0 28px;
+    }
+
+    .modal-desc {
+      font-size: 0.9rem;
+      color: #5c3f44;
+      margin-bottom: 16px;
+    }
+
+    /* Carta */
+    .letter-paper {
+      background: #fffdf9;
+      border: 1.5px dashed var(--dorado);
+      border-radius: 16px;
+      padding: 18px 16px;
+      text-align: left;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 0.98rem;
+      line-height: 1.65;
+      color: var(--tinta);
+      white-space: pre-line;
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+
+    /* Cupones */
+    .coupon-box {
+      background: #fffdf9;
+      border: 2px dashed var(--vino);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+    .coupon-box.unlocked {
+      border-color: var(--pino);
+      background: #f0f9f3;
+    }
+    .coupon-input {
+      width: 100%;
+      max-width: 240px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1.5px solid #cbb69a;
+      font-size: 0.95rem;
+      margin: 8px 0;
+      text-align: center;
+      background: #fff;
+      color: var(--tinta);
+    }
+    .coupon-msg {
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+
+    /* Quiz */
+    .quiz-option {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 11px 14px;
+      margin-bottom: 8px;
+      border-radius: 12px;
+      border: 1.5px solid #d7c3a8;
+      background: #fff;
+      color: var(--tinta);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .quiz-option:hover { background: #fbf1e2; }
+    .quiz-feedback {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      min-height: 44px;
+    }
+
+    /* Minijuego */
+    #gameArea {
+      position: relative;
+      width: 100%;
+      height: 290px;
+      background: linear-gradient(180deg, #1d3528 0%, #2d4f3c 100%);
+      border: 2.5px solid var(--dorado);
+      border-radius: 16px;
+      overflow: hidden;
+      margin: 12px 0;
+      touch-action: manipulation;
+    }
+    .game-stats {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: var(--vino);
+      margin-bottom: 6px;
+    }
+    .falling-item {
+      position: absolute;
+      font-size: 2rem;
+      cursor: pointer;
+      user-select: none;
+      padding: 4px;
+      line-height: 1;
+    }
+
+    /* TV Retro */
+    .tv-frame {
+      background: #3d251e;
+      border: 4px solid #694134;
+      border-radius: 20px;
+      padding: 14px;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.5);
+    }
+    .tv-screen {
+      position: relative;
+      width: 100%;
+      height: 210px;
+      border-radius: 14px;
+      background: #111;
+      border: 3px solid #222;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      color: var(--crema);
+      text-align: center;
+    }
+    .tv-screen.static {
+      background: repeating-linear-gradient(
+        0deg,
+        #1f1f1f 0px,
+        #1f1f1f 2px,
+        #4a4a4a 2px,
+        #4a4a4a 4px
+      );
+      color: #cfcfcf;
+    }
+    .tv-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .tv-btn {
+      border: 1.5px solid var(--dorado);
+      background: var(--crema);
+      color: var(--vino-oscuro);
+      font-weight: 800;
+      font-size: 0.8rem;
+      padding: 6px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .tv-heart {
+      position: absolute;
+      top: -24px;
+      font-size: 1.4rem;
+      animation: tvFall 2.4s linear infinite;
+    }
+    @keyframes tvFall {
+      to { transform: translateY(240px) rotate(25deg); opacity: 0.3; }
+    }
+
+    /* Oráculo / Frasco / Galleta */
+    .result-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 14px;
+      border: 2px dashed var(--dorado);
+      background: #fffdf9;
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--vino-oscuro);
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .text-input {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1.5px solid #d7c3a8;
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+      background: #fff;
+      color: var(--tinta);
+    }
+    .big-emoji-btn {
+      background: none;
+      border: none;
+      font-size: 4.5rem;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+    .big-emoji-btn:active { transform: scale(0.9); }
+
+    /* Footer */
+    .box-footer {
+      text-align: center;
+      color: rgba(253, 246, 236, 0.78);
+      font-size: 0.82rem;
+      margin-top: 30px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Nieve y confeti -->
+  <canvas id="snowCanvas"></canvas>
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- =========================================================
+       PANTALLA 1: INTRO (#screen-intro) — ACTIVA POR DEFECTO
+  ========================================================= -->
+  <section id="screen-intro" class="screen active">
+    <div class="wavy-border"></div>
+
+    <div class="intro-card">
+      <!-- Perrito blanco saludando (SVG) -->
+      <svg viewBox="0 0 220 200" width="180" height="164" aria-label="Perrito saludando">
+        <ellipse cx="110" cy="186" rx="52" ry="9" fill="#46101c" opacity="0.14"/>
+        <path d="M52 104 C28 80, 32 50, 52 52 C66 54, 67 78, 74 100 Z" fill="#fffdf9" stroke="#46101c" stroke-width="3.5" stroke-linejoin="round"/>
+        <circle cx="48" cy="61" r="4" fill="#e8a5a5"/>
+        <path d="M76 108 C66 142, 70 176, 110 178 C150 178, 154 142, 144 108 Z" fill="#fffdf9" stroke="#46101c" stroke-width="3.5"/>
+        <ellipse cx="136" cy="142" rx="13" ry="16" fill="#6b1d2f" opacity="0.9"/>
+        <rect x="82" y="160" width="20" height="24" rx="9" fill="#fffdf9" stroke="#46101c" stroke-width="3.2"/>
+        <rect x="118" y="160" width="20" height="24" rx="9" fill="#fffdf9" stroke="#46101c" stroke-width="3.2"/>
+        <path d="M74 62 C48 66, 46 102, 66 108 C76 110, 80 92, 82 76 Z" fill="#6b1d2f" stroke="#46101c" stroke-width="3.2"/>
+        <path d="M146 62 C172 66, 174 102, 154 108 C144 110, 140 92, 138 76 Z" fill="#fffdf9" stroke="#46101c" stroke-width="3.2"/>
+        <ellipse cx="110" cy="80" rx="44" ry="37" fill="#fffdf9" stroke="#46101c" stroke-width="3.5"/>
+        <circle cx="128" cy="75" r="15" fill="#4a2e2b" opacity="0.92"/>
+        <circle cx="92" cy="76" r="6" fill="#2c1a1d"/>
+        <circle cx="90" cy="74" r="2" fill="#fff"/>
+        <circle cx="128" cy="76" r="6" fill="#2c1a1d"/>
+        <circle cx="126" cy="74" r="2" fill="#fff"/>
+        <ellipse cx="110" cy="89" rx="9" ry="6" fill="#2c1a1d"/>
+        <path d="M101 99 Q110 108 119 99" fill="none" stroke="#2c1a1d" stroke-width="3" stroke-linecap="round"/>
+        <!-- Gorrito navideño -->
+        <path d="M76 53 L112 16 L145 55 Z" fill="#6b1d2f" stroke="#46101c" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="72" y="47" width="76" height="12" rx="6" fill="#fdf6ec" stroke="#d4af37" stroke-width="2.5"/>
+        <circle cx="112" cy="16" r="7.5" fill="#fdf6ec" stroke="#d4af37" stroke-width="2.5"/>
+      </svg>
+
+      <h1 class="intro-title">Hey!</h1>
+      <p class="intro-sub">Hice algo para ti,<br />¿quieres verlo?</p>
+
+      <div class="btn-row">
+        <button id="btn-intro-yes" type="button" class="btn btn-vino" style="min-width:110px;">Sí</button>
+        <button id="btn-intro-no" type="button" class="btn btn-vino" style="min-width:110px;">No</button>
+      </div>
+    </div>
+
+    <div class="wavy-border"></div>
+  </section>
+
+  <!-- =========================================================
+       PANTALLA 2: RECHAZO (#screen-no)
+  ========================================================= -->
+  <section id="screen-no" class="screen">
+    <div class="wavy-border"></div>
+
+    <div class="intro-card">
+      <!-- Perrito indig
